@@ -312,6 +312,11 @@ class Run:
         self.task_id = task["id"]
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
         self.run_dir = Path(args.out) / f"{self.task_id}-{stamp}"
+        # Two runs in the same second must not share a directory.
+        n = 2
+        while self.run_dir.exists():
+            self.run_dir = Path(args.out) / f"{self.task_id}-{stamp}-{n}"
+            n += 1
         self.run_dir.mkdir(parents=True, exist_ok=True)
         self.worktree = (Path(task["repo"]).resolve()
                          if os.path.isabs(task["repo"])
