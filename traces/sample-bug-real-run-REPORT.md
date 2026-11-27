@@ -1,6 +1,6 @@
 # kucluk-dev run report — sample-bug
 
-- Run: `sample-bug-20261127-181849`
+- Run: `sample-bug-20261127-183501`
 - Task: test_add fails: add(2, 3) returns -1 instead of 5
 - Verdict: **pass** (machine-computed from acceptance command exit codes)
 - Steps used: 7/12

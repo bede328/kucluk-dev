@@ -24,6 +24,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -381,9 +382,14 @@ class Run:
         if tool == "run_shell":
             argv = shlex.split(args["command"])
             shell_timeout = int(self.task.get("shell_timeout", 60))
+            # Never write bytecode caches: a fix written in the same second
+            # as a test run can otherwise be shadowed by a stale .pyc
+            # (same size + same-second mtime = cache looks valid).
+            run_env = dict(os.environ)
+            run_env["PYTHONDONTWRITEBYTECODE"] = "1"
             try:
                 r = subprocess.run(argv, cwd=self.worktree,
-                                   timeout=shell_timeout,
+                                   timeout=shell_timeout, env=run_env,
                                    capture_output=True, text=True)
             except subprocess.TimeoutExpired:
                 return f"ERROR: command timed out after {shell_timeout}s"
@@ -395,6 +401,14 @@ class Run:
     def verify(self):
         self.verify_attempts += 1
         self.log("verify_start", attempt=self.verify_attempts)
+        # Drop stale bytecode caches first: a fix written in the same
+        # second as a test run can otherwise be shadowed by a .pyc whose
+        # recorded source mtime and size still match.
+        for cache in self.worktree.rglob("__pycache__"):
+            if cache.is_dir():
+                shutil.rmtree(cache, ignore_errors=True)
+        run_env = dict(os.environ)
+        run_env["PYTHONDONTWRITEBYTECODE"] = "1"
         results = []
         all_pass = True
         for cmd in self.task.get("acceptance", []):
@@ -402,7 +416,7 @@ class Run:
             verify_timeout = int(self.task.get("verify_timeout", 120))
             try:
                 r = subprocess.run(argv, cwd=self.worktree,
-                                   timeout=verify_timeout,
+                                   timeout=verify_timeout, env=run_env,
                                    capture_output=True, text=True)
                 ok = r.returncode == 0
                 # Trust the EXIT CODE, never the text (a test can print
@@ -500,7 +514,12 @@ class Run:
                 if self.verify():
                     break
                 # Verification failed: give the model the (machine) result
-                # and let it try again while steps remain.
+                # and let it try again while steps remain — but cap the
+                # number of failed verifications so a stuck loop ends.
+                if self.verify_attempts >= 3:
+                    self.log("verify_attempts_exhausted",
+                             attempts=self.verify_attempts)
+                    break
                 self.log("retry_after_failed_verify",
                          attempt=self.verify_attempts)
                 messages.append({"role": "user", "content":
