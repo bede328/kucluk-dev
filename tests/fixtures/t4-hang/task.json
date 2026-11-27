@@ -1,0 +1,1 @@
+{"id": "t4-hang", "title": "Fix calc.py.", "issue": "Fix calc.py.", "repo": "repo", "acceptance": ["python3 -m unittest test_calc -v"], "max_steps": 12, "shell_timeout": 3, "verify_timeout": 5}

@@ -1,0 +1,1 @@
+{"acceptance":["python3 -m unittest test_calc -v"],"id":"sample-bug","issue":"The test test_add in test_calc.py fails. add(2, 3) returns -1 instead of 5. Please find the bug in calc.py, fix it, and make the full test suite pass. Do not change the tests.","max_steps":12,"repo":"repo","title":"test_add fails: add(2, 3) returns -1 instead of 5"}

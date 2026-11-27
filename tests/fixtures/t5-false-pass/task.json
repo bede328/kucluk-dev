@@ -1,0 +1,1 @@
+{"id": "t5-false-pass", "title": "Fix calc.py.", "issue": "Fix calc.py.", "repo": "repo", "acceptance": ["python3 -c \"print('all tests pass'); import sys; sys.exit(1)\""], "max_steps": 12}
